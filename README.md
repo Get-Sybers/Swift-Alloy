@@ -1,33 +1,177 @@
-# The Alloy model
+# Swift-Alloy
 
-**Goal.** The rules of the macro-micro model stated in Alloy, under the same names as in the principles and the Z3 version, and checked by the Analyzer.
+The rules of the macro-micro model, version 0.3.0 of its principles, checked in three versions under the same names:
 
-**Intent.** To ensure that a principle that contradicts another, or fails to guarantee what it claims, is found before the model is ported to Swift for the app.
+- **Swift** (`Sources/`): the checker. It runs on macOS with Foundation and its own SAT solver, and needs nothing else.
+- **Z3** (`z3/`): the same rules for the Z3 solver, in Python. It is a comparison.
+- **Alloy** (`macro-micro.als`, `life-of-a-finding.als`): the same rules in Alloy 6. It is a comparison.
 
-`macro-micro.als` restates the rules of the macro-micro model in Alloy 6, a language for describing a design exactly. The Alloy Analyzer takes such a description and searches every world up to a set size for one that obeys all the rules but breaks a claim. If it finds one, it shows it.
+Each version searches every world up to a set size (its scope) for one that obeys all the rules but breaks a claim. A
+result holds for that scope only; a bounded check is not a proof.
 
-**What it is not.** It isn't the macro-micro model, it isn't part of the Swift port, and the app doesn't use it. It never holds a story, and nothing ships with it. It tests the principles: whether they are consistent with each other, and whether they guarantee what they claim to. When a check fails and the translation is sound, the fix goes into the principles or the model, not into this file.
+**What it is for.** A principle that contradicts another, or fails to guarantee what it claims, shows up here before
+the model is ported to Swift for the app.
 
-**Is it AI?** No. The Analyzer turns the model into a problem in logic, and its built-in solvers search every world up to the size given. For that size the result is exact and repeatable. The rules themselves, though, were translated from English into logic by an AI agent. Read them against the principles, summarised below, before relying on the results.
+**What it is not.** It isn't the macro-micro model, it isn't part of the app, and it never holds a story. The rules
+were translated from English into logic by an AI agent; read them against the principles below before relying on the
+results.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `macro-micro.als` | the model in Alloy 6; written, but not yet run |
-| `z3/macro_micro_check.py` | the same rules, under the same names, written for the Z3 solver; run |
-| `z3/run-log.txt` | the log of the Z3 run, with every result and each counterexample or example found |
-| `z3/results.json` | the same results, for programs to read |
+| `Package.swift` | the Swift package: macOS 27, Swift 6 language mode, strict memory safety, warnings as errors |
+| `Sources/SATSolver` | a conflict-driven clause-learning SAT solver, with assumptions and a deadline |
+| `Sources/Circuits` | shared Boolean circuits, finite-domain integers and their encoding into clauses |
+| `Sources/MacroMicro` | the rules, the resolver, the checks and finds, the broken copies of the rules, the runner |
+| `Sources/mmcheck` | the command that runs the checks and writes the log and the results |
+| `Tests/` | tests of each target; `Tests/MacroMicroTests/testdata/verdicts.goldens.json` holds the expected verdicts |
+| `results/swift/scope-3/` | the log and results of the Swift checker at scope 3, with 120 s per check |
+| `results/swift/scopes-3-to-5/` | the same at scopes 3, 4 and 5, with 600 s per check |
+| `results/alloy/` | the results of the Alloy Analyzer on `life-of-a-finding.als` |
+| `z3/macro_micro_check.py` | the Z3 version; `z3/run-log.txt` and `z3/results.json` are its results at scope 3 |
+| `macro-micro.als` | the static rules in Alloy 6 |
+| `life-of-a-finding.als` | the life of a finding (P28) in Alloy 6's changing state |
+| `scripts/fetch-comparison-tools.sh` | fetches Java 21, Alloy 6.2.0 and Z3 5.4.1 into `.tools/`, pinned by SHA-256 |
+| `scripts/run-alloy.sh` | runs each command of an Alloy model under a time limit per command and for the run |
 
-## The macro-micro model
+## Running
 
-The macro-micro model describes the world of a novel: its cultures and factions, places, characters, plot-events and timelines, and the links between them. It is written as STIX 2.1 objects. Two parties write into it:
-- **the writer,** whose entries are the authority;
-- **the engine,** the app's reader, which reads the manuscript and proposes findings.
+The Swift checker needs Xcode 27.2 or later. Open `Package.swift` in Xcode to build and test it there, or:
 
-The model is the reference for the world model of a writing app, and is to be ported to Swift for that app. Its principles, its paper, its schemas and its Python reference implementation live with the model, not in this repository. The principles are summarised below as they stand in version 0.3.0.
+```bash
+swift test
+```
 
-A second version of the same rules, written for the Z3 solver under the same names, is in `z3/`. That version was run on 2 December 2026. The Alloy version has not been run yet.
+```bash
+swift run -c release mmcheck --scopes 3,4,5 --timeout 600 --total 10800 --jobs 8 --out results/swift/scopes-3-to-5
+```
+
+`--scopes` lists the scopes, `--timeout` the seconds per check, `--total` the seconds for the run, and `--jobs` how many
+checks run at once. A check that reaches its time limit at one scope is not run at a larger one; checks not started
+when the run's time is up are recorded as skipped. `--only` runs the checks whose name contains its text.
+`UPDATE_GOLDENS=1 swift test` rewrites the goldens.
+
+The comparisons need the tools that `scripts/fetch-comparison-tools.sh` puts in `.tools/`:
+
+```bash
+scripts/fetch-comparison-tools.sh
+```
+
+```bash
+.tools/z3/venv/bin/python3 z3/macro_micro_check.py 3 120
+```
+
+```bash
+scripts/run-alloy.sh life-of-a-finding.als 3 300 1800
+```
+
+## How the Swift checker works
+
+A scope of n gives n atoms to every kind of thing, except the world (1), the makers (2) and the groups (n cultures and n
+factions). Every atom has an existence flag, so a scope of n covers every smaller world too. This is the Z3 version's
+encoding, ported term for term: each Z3 integer is a one-hot set of Boolean terms, each term a node of a shared circuit
+in which equal nodes are built once, and the cone of each requirement is turned into clauses by Tseitin's method. The
+solver learns clauses from conflicts, picks variables by activity, restarts on the Luby sequence and keeps its best
+learnt clauses by glue. Independent checks run in parallel.
+
+## Results at scope 3
+
+| Check | Z3, scope 3 | Swift, scope 3 | Swift, largest scope finished |
+|---|---|---|---|
+| NoCycles | holds, 0.9 s | holds, 0.1 s | 5: holds, 1.0 s |
+| NoCycles (lexicon, analytic, parentage, splinter) | holds, 1.4 s | holds, 1.1 s | 4: holds, 527.4 s |
+| NoCycles (walk edges, ADDED_walk_terminates off) | counterexample, 0.9 s | counterexample, 0.1 s | 5: counterexample, 0.3 s |
+| AffiliateTakesNothing | holds, 0.8 s | holds, 0.1 s | 5: holds, 1.0 s |
+| AffiliateTakesNothing (global form, with splinter detours) | counterexample, 1.3 s | counterexample, 0.1 s | 5: counterexample, 1.1 s |
+| SplinterCarriesOnlyListed | holds, 0.9 s | holds, 0.3 s | 5: holds, 153.0 s |
+| FeignedPassesNoValue | holds, 0.8 s | holds, 0.1 s | 5: holds, 0.4 s |
+| ProjectedPassesNothing | holds, 0.8 s | holds, 0.1 s | 5: holds, 0.5 s |
+| GroupTraitNeverInherited | holds, 0.8 s | holds, 0.1 s | 5: holds, 0.4 s |
+| NoLowerRungOverHigher | holds, 0.9 s | holds, 0.1 s | 5: holds, 0.4 s |
+| NothingPreemptedByCoarser (structural hierarchy) | holds, 14.6 s | holds, 0.1 s | 5: holds, 1.9 s |
+| NothingPreemptedByCoarser (parent hierarchy) | counterexample, 1.6 s | counterexample, 0.1 s | 5: counterexample, 1.0 s |
+| ConflictOnlyAtEqualRank | holds, 1.2 s | holds, 1.3 s | 5: holds, 41.3 s |
+| EveryPathAccounted | holds, 38.2 s | holds, 38.3 s | 3: holds, 42.5 s |
+| EveryPathAccounted lemma (the rung looked at with a surviving value answers) | holds, 0.9 s | holds, 0.1 s | 5: holds, 0.4 s |
+| EveryPathAccounted (unreached rungs also count) | counterexample, 1.2 s | counterexample, 0.1 s | 5: counterexample, 0.9 s |
+| EngineNeverWritesWriterEntries (makers) | holds, 1.0 s | holds, 0.1 s | 5: holds, 0.4 s |
+| EngineNeverWritesWriterEntries (value traces its finding) | counterexample, 0.9 s | counterexample, 0.0 s | 5: counterexample, 0.3 s |
+| AdoptedOnce | holds, 3.7 s | holds, 0.1 s | 5: holds, 5.3 s |
+| FailingFindingNeverCounts | holds, 0.9 s | holds, 0.0 s | 5: holds, 0.3 s |
+| SourceCheckSeesEveryDifference (answer record) | counterexample, 3.0 s | counterexample, 0.2 s | 5: counterexample, 1.7 s |
+| SourceCheckSeesEveryDifference (a difference has a text or inferred cause) | time limit, 121.9 s | time limit, 120.0 s | none in 300 s; holds at scope 2 |
+| UnknownNeverFilled | holds, 6.5 s | holds, 1.9 s | 4: holds, 549.9 s |
+| P14: an engine link to a part preempts the writer's link to the whole | instance, 1.1 s | instance, 0.1 s | 5: instance, 1.2 s |
+| P27: a membership asked about on another timeline | instance, 0.9 s | instance, 0.1 s | 5: instance, 0.3 s |
+| P4,P20: two candidates for one referent, each adopted into its own entry | instance, 0.9 s | instance, 0.0 s | 5: instance, 0.3 s |
+| P4,P20: one entry adopts both candidates of one referent | no instance, 1.0 s | no instance, 0.0 s | 5: no instance, 0.2 s |
+| P4,P20: two candidates for one referent, one waiting | instance, 0.9 s | instance, 0.0 s | 5: instance, 0.3 s |
+| P7: a faction entered by a culture's routes alone | instance, 0.9 s | instance, 0.0 s | 5: instance, 0.3 s |
+| P7: one entity that is both a culture and a faction | no instance, 0.8 s | no instance, 0.0 s | 5: no instance, 0.2 s |
+| P30: absent member link | instance, 10.0 s | instance, 0.2 s | 5: instance, 2.6 s |
+| P30: absent parent link | instance, 11.0 s | instance, 0.9 s | 5: instance, 4.3 s |
+| P30: absent resides link | instance, 9.7 s | instance, 1.7 s | 5: instance, 7.0 s |
+
+The Z3 column is `z3/run-log.txt` and the Swift column `results/swift/scope-3/`, both with 120 s per check; the Swift
+runs are on an Apple M2 Max. The last column is `results/swift/scopes-3-to-5/`, with 600 s per check and 300 s for the
+source-check trace. At scope 5, `NoCycles (lexicon, analytic, parentage, splinter)`, `UnknownNeverFilled` and, at
+scope 4, `EveryPathAccounted` reach the time limit.
+
+**Swift and Z3 agree on every verdict.** The broken copies of the rules agree too: each of the 14 is caught at scope 3
+by both, so no check passes trivially. The life of a finding (P28) agrees over 3, 6 and 10 steps, with the adoption
+guard on and off.
+
+**Alloy and the others.** `life-of-a-finding.als` gives the same answers as the Z3 and Swift versions: a skipped
+finding counts again once its analytic recovers, a finding can be adopted after it was withdrawn, and the four
+assertions hold at scope 3 over up to 10 steps (`results/alloy/life-of-a-finding.tsv`). For `macro-micro.als`, the
+Analyzer does not finish turning the static model into clauses: `NoCycles` is still translating after 240 s at scope 3
+and after 200 s at scope 2, and `FeignedPassesNoValue` reaches 300 s at scope 3. Its static results are not compared.
+
+## What the checks find
+
+- **The guarantees hold** at scope 3, and the checks named in the table hold to the largest scope shown.
+- **Six stricter readings fail:**
+  - splinter-of links can form a cycle (P8);
+  - an affiliate can take a value from above, by a detour through a splinter (P9);
+  - the answer depends on which hierarchy specificity reads: the structural one, or the parent one with affiliates (P14);
+  - rungs below the one that answers are never reported (P16);
+  - a writer's entry can hold a `text` value that names no claim (P19, P20);
+  - the source check misses differences of rung or group (P25).
+- **The finds:**
+  - an engine link to a sub-group preempts the writer's link to the group above it (P14);
+  - one referent can become two entries that can't be merged (P4);
+  - member-of, parent and resides-in links each change an answer depending on whether absence means "no" or "not
+    known" (P30);
+  - a finding can be adopted after it has been withdrawn (P28).
+
+The Python reference implementation accepts a cycle of splinter-of links, and it leaves lower rungs unreported.
+
+**One fact that the principles lack.** `ADDED_walk_terminates` keeps the inheritance walk finite. Without it, a cycle
+of splinter-of links exists (the walk-edges check). It stands in for a rule that the principles and the reference
+implementation do not have.
+
+## The Alloy model
+
+`macro-micro.als` loads and type-checks in Alloy 6.2.0. It differs from the Z3 and Swift versions in these ways:
+
+- a rank is an `Int`; the weights 200, 100, 30, 10 and 1 are 36, 18, 6, 3 and 1, which order every rank the same way,
+  so the commands use 8 bits of `Int`;
+- descent looks up four generations;
+- each resolver function takes a view, so the source check (P25) compares two views of one world;
+- a path's first stop on the walk is chosen by `firstStop`.
+
+Every command names the scope of every kind of thing. `for N` alone bounds all the objects together to N, and
+`util/ordering` makes the scopes of `Level`, `UnitScale` and `EventScale` exact, so they are given as 7, 4 and 3.
+`scripts/run-alloy.sh` writes the same commands at larger scopes.
+
+## Reading the results
+
+- **Holds** (no counterexample): the claim holds in every world up to that scope. That is not a proof for larger worlds.
+- **Counterexample**: a world that obeys every rule and breaks the claim. The log shows it. Either the principle is
+  wrong, the model lacks a rule, or the translation is wrong.
+- **Instance** (for a find): the situation can happen.
+- **Time limit**: the solver found neither within the time allowed.
 
 ## Terms
 
@@ -41,11 +185,13 @@ A second version of the same rules, written for the Z3 solver under the same nam
 | source | where a value came from: `writer`; `paratext`, the matter around the story, such as a cast list or glossary; `text`; or `inferred` |
 | ladder | the order in which a character's value is looked for: their own override, their memberships, descent, birthplace, residence, the world's default, then unknown; each step is a **rung** |
 | view | either the full world, or the writer's own word (only the `writer` and `paratext` values) |
-| scope | how many of each kind of thing the Analyzer may use in its search |
+| scope | how many of each kind of thing a check may use in its search |
 
 ## The principles
 
-The model encodes the principles below. A fact or check in the file carries the number of its principle.
+The model encodes the principles below, as they stand in version 0.3.0. A fact or check carries the number of its
+principle. The principles, their paper, their schemas and their Python reference implementation live with the
+macro-micro model, not in this repository.
 
 | | Principle | In short |
 |---|---|---|
@@ -78,98 +224,19 @@ The model encodes the principles below. A fact or check in the file carries the 
 | P27 | Comparisons stay on one timeline | Whether a membership is in effect is judged only within one timeline. |
 | P28 | Record time is the version history | When a finding was made, adopted or withdrawn is held in its versions. |
 | P29 | Unknown is said, never filled | When no rung answers, the answer is "unknown". |
-| P30 | The world assumption is stated | Not yet settled: whether a missing link means "no" or "not known". |
+| P30 | The world assumption is stated | Open: whether a missing link means "no" or "not known". |
 | P31 | Gap or flaw | Where the app and the model differ, either the model has a gap or the app has a flaw. |
 
-## What's in the file
+## Keeping the versions in step
 
-The file is laid out in this order.
-
-1. **Signatures: the kinds of thing.**
-   - Makers: writer and engine.
-   - Sources: writer, paratext, text and inferred.
-   - Entries: world, culture, faction, place, character, timeline, plot-event and lexicon.
-   - Keys, with their kind, scope and face.
-   - Analytics (signals and derivations), with their runs.
-   - Claims and candidates.
-   - One signature for each kind of link: member-of, denies, resides-in, takes-part-in, parent-of and splinter-of. A member-of link carries its route, standing, hold, strength, `since`, `until`, maker and analytic.
-   - Ordered levels, unit scales and event scales.
-2. **Facts: the rules.** There are 34, most named after their principle, such as `P2_unique_keys`, `P8_culture_no_circle`, `P19_entries_by_writer` and `P20_adopt_claim`.
-3. **The resolver, as functions.**
-   - `passes`: what a membership passes on (P12).
-   - The ladder's rungs: override, membership, descent, birthplace, residence and the world's default.
-   - `rank`, `conflictIn`, `answer` and `notUsed`.
-   - Each function takes a view, so that the source check (P25) can compare the two.
-4. **Checks: 24 assertions and 26 `check` commands.**
-   - One assertion for each guarantee the principles make, from `NoCycles` (P8) to `UnknownNeverFilled` (P29).
-   - Stricter readings of some of them, with names ending in `Global`, `Parent`, `Strong` or `Trace`.
-5. **Finds: 8 `run` commands,** each asking whether a situation can happen:
-   - an engine link to a sub-group preempting the writer's link to the group above it (P14);
-   - an answer changing when absence reads "not known" (P30);
-   - two candidates for one referent (P4), and the same with one of them still waiting;
-   - a membership asked about on another timeline (P27);
-   - a faction entered by birth or upbringing alone, such as a family (P7);
-   - two runs on the life of a finding.
-6. **The life of a finding (P28).** A small model that uses Alloy 6's changing state (`var`) to follow a finding as it waits, is adopted and is withdrawn, over up to 10 steps.
-
-**One fact that the principles lack.** `ADDED_walk_terminates` keeps the inheritance walk finite. Without it, the Z3 version found a cycle of splinter-of links, and the Python reference implementation accepts one. Until the principles and the reference implementation gain that rule, this fact stands in for it.
-
-## What the Z3 version found
-
-The Z3 version was run on 2 December 2026 with three of each kind of thing. Its log is `z3/run-log.txt`. Until the Analyzer has run the Alloy version, these results are the baseline to compare against.
-
-- **The guarantees hold.** Every assertion holds, and each one fails when its rule is deliberately broken, so none passes trivially.
-- **Six stricter readings fail:**
-  - splinter-of links can form a cycle (P8);
-  - an affiliate can take a value from above, by a detour through a splinter (P9);
-  - the answer depends on which hierarchy specificity reads: the structural one, or the parent one with affiliates (P14);
-  - rungs below the one that answers are never reported (P16);
-  - a writer's entry can hold a `text` value that names no claim (P19, P20);
-  - the source check misses differences of rung or group (P25).
-- **What the finds showed:**
-  - an engine link to a sub-group does preempt the writer's link to the group above it (P14);
-  - one referent can become two entries that can't be merged (P4);
-  - member-of, parent and resides-in links all change their answers depending on whether absence means "no" or "not known" (P30);
-  - a finding can be adopted after it has been withdrawn (P28).
-
-The Python reference implementation was tested the same day. It too accepts a cycle of splinter-of links, and it too leaves lower rungs unreported.
-
-## Status: written, not run
-
-- The Alloy Analyzer couldn't be downloaded where the file was written, so the file hasn't been parsed, type-checked or run. Expect to fix syntax and type errors when you first load it.
-- Until shown otherwise, treat any difference between an Alloy result and a Z3 result as a fault in the translation.
-- It differs from the Z3 version in five ways (all noted at the top of the file):
-  - ranks are integers, so the commands use 10 bits of `Int`;
-  - descent looks up four generations;
-  - each resolver function takes a view;
-  - the life of a finding is a separate small model;
-  - a path's first stop on the walk is chosen by `firstStop`.
-- Most commands use the model's test plan's scope: `for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int`. That is larger than the Z3 run's three of each, and will be slower.
-
-## How to run it
-
-1. **Install the Alloy Analyzer, version 6.** On a Mac, use the native macOS build or `brew install alloy-analyzer`. Alternatively, download the jar, which needs Java, and run it with `java -jar org.alloytools.alloy.dist.jar`. The Alloy extension for VS Code comes with its own copy.
-2. **Open `macro-micro.als`,** and fix any errors it reports.
-3. **Set the scope to 3** to compare with the Z3 results above. Then raise it to 4 and 5 for the checks that matter. Time grows quickly with scope.
-4. **Run the commands from the Execute menu.**
-
-**To run the Z3 version,** install the solver with `pip install z3-solver`, then run `python3 z3/macro_micro_check.py 3 120`. The arguments are the scope, then the seconds allowed for each check. The run takes about four minutes, and it rewrites `run-log.txt` and `results.json`. Between runs, the solver may pick different example traces, but the results stay the same.
-
-**Reading the results:**
-- **No counterexample found:** the claim holds in every world up to that size. That is not a proof for larger worlds.
-- **Counterexample found:** a world that obeys every fact and breaks the claim. Open it as a graph, then decide whether the principle is wrong, the model lacks a rule, or the translation is wrong.
-- **Instance found** (for a `run`): the situation can happen.
-
-## Keeping it in step
-
-- When a principle changes, change its fact or assertion here and in the Z3 version, under the same name.
-- Every check must still fail when its rule is broken. The Z3 version tests this with deliberately broken copies of the rules; do the same here.
-- Better still, state each principle as a predicate rather than a fact, so that a check doesn't simply restate a fact.
+- A principle's fact or check has the same name in the Swift, Z3 and Alloy versions, and changes in all three together.
+- Every check has a broken copy of its rule that it catches, in the Swift and Z3 versions.
 
 ## Sources
 
-- [alloytools.org](https://alloytools.org/) and its [download page](https://alloytools.org/download.html): Alloy 6, with its built-in solvers.
-- [Homebrew: alloy-analyzer](https://formulae.brew.sh/formula/alloy-analyzer).
+- [alloytools.org](https://alloytools.org/) and its [releases](https://github.com/AlloyTools/org.alloytools.alloy/releases): Alloy 6.2.0.
 - [Practical Alloy: about Alloy](https://practicalalloy.github.io/chapters/about-alloy/index.html): running the jar, and Alloy 6's changing state.
-- [University of Iowa: tools](https://homepage.cs.uiowa.edu/~tinelli/classes/181/Fall25/tools.shtml): the native Mac build, and the VS Code extension.
+- [Eclipse Temurin](https://adoptium.net/): the Java runtime the Analyzer runs on.
+- [z3-solver on PyPI](https://pypi.org/project/z3-solver/): Z3 5.4.1.
 - [OASIS: STIX Version 2.1](https://docs.oasis-open.org/cti/stix/v2.1/stix-v2.1.html): the object model the macro-micro model is written in.
+- Eén and Sörensson, *An Extensible SAT-solver* (MiniSat), and Audemard and Simon, *Predicting Learnt Clauses Quality in Modern SAT Solvers* (Glucose): the methods of the Swift solver.

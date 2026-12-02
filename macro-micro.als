@@ -1,22 +1,5 @@
-/*
-   macro-micro.als: the rules of the macro-micro model (its principles, version 0.3.0), in Alloy 6.
-
-   NOT RUN HERE. The Alloy Analyzer could not be downloaded in the workspace where this file was written, so nothing in
-   it has been parsed, type-checked or executed. It is a transcription of the Z3 model in z3/macro_micro_check.py,
-   which was run (see z3/run-log.txt and README.md). Expect to fix syntax or type errors on the first load, and
-   read any difference between an Alloy result and a Z3 result as a transcription fault until shown otherwise.
-
-   Names follow the Z3 model. The layout: signatures, facts named by principle, the resolver as
-   functions, the checks, the finds as `run` commands, then the scopes.
-
-   Differences from the Z3 encoding that matter:
-   - Ranks are Int terms, as in Z3, so the commands below use 10 bits of Int (-512..511).
-   - Descent looks four generations up (Z3 looked n-1 up); lengthen gen5, gen6 if a scope needs it.
-   - Every resolver function takes a View (the full world, or the writer's own word and the paratext) so that the
-     source check (P25) can compare the two. Z3 built the resolver twice, once for each view.
-   - The life of a finding (P28) is a separate small temporal model at the end, as in the Z3 run (bmc_life).
-   - The Z3 model gave a path through the walk one first stop per key; the same is done here with firstStop.
-*/
+/* macro-micro.als: the static rules of the macro-micro model (principles 0.3.0) in Alloy 6, under the names of the
+   Z3 and Swift versions; life-of-a-finding.als holds P28. README.md says how it differs from them. */
 module macro_micro
 
 open util/integer
@@ -143,7 +126,7 @@ abstract sig Analytic extends Obj {
 sig Run { cases: one Int, fires: one Int }
 sig Lift { observed: one Int, baseline: one Int, minLift: one Int }
 sig Signal extends Analytic {
-  run: lone Run,                 // the latest control run; none means untested
+  latestRun: lone Run,                 // the latest control run; none means untested
   minCases: one Int,
   allowed: one Int,              // max_control_rate x cases, worked out
   lift: lone Lift
@@ -169,8 +152,8 @@ sig RevokedObj in Obj {}
 abstract sig Link extends Obj {
   lanalytic: lone Analytic,
   adopts: lone Link,                // the link's claim reference: the engine's link this one adopts
-  since: lone PlotEvent,
-  until: lone PlotEvent
+  sinceEvent: lone PlotEvent,
+  untilEvent: lone PlotEvent
 }
 sig MemberOf extends Link {
   from: one Character,
@@ -308,13 +291,13 @@ fact P11_member {
   all m: MemberOf | {
     m.route = Label => m.hold = Projected
     (some m.route and m.route != Label and m.to in Group) => m.route in m.to.routes
-    m.standing in Former + Defected => some m.until
+    m.standing in Former + Defected => some m.untilEvent
   }
 }
 fact P26_since_before_until {
   all l: Link | {
-    (l in MemberOf + Denies + ResidesIn) or (no l.since and no l.until)
-    (some l.since and some l.until) => (l.since.timeline = l.until.timeline and earlier[l.since, l.until])
+    (l in MemberOf + Denies + ResidesIn) or (no l.sinceEvent and no l.untilEvent)
+    (some l.sinceEvent and some l.untilEvent) => (l.sinceEvent.timeline = l.untilEvent.timeline and earlier[l.sinceEvent, l.untilEvent])
   }
 }
 
@@ -359,7 +342,7 @@ fact P17_links {
 // set) beats its baseline by it; a derivation is usable when all it depends on is. That is the function Usable below,
 // so there is no field to disagree with it. A derivation has no controls (no run, no lift: the signatures give none).
 fact P23_gate_parameters {
-  all s: Signal | some s.run => s.run.fires <= s.run.cases
+  all s: Signal | some s.latestRun => s.latestRun.fires <= s.latestRun.cases
   all s: Signal | s.allowed >= 0 and s.allowed <= s.minCases + 3
 }
 
@@ -423,7 +406,7 @@ pred owner_above[up, low: (World + Group + Place)] {
 
 /* ---- analytics: usable (P18, P23) ------------------------------------------------------------------------------ */
 pred gateOK[a: Analytic] {
-  a in Derivation or (a in Signal and some a.run and a.run.cases >= a.minCases and a.run.fires <= a.allowed and
+  a in Derivation or (a in Signal and some a.latestRun and a.latestRun.cases >= a.minCases and a.latestRun.fires <= a.allowed and
                       (no a.lift or minus[a.lift.observed, a.lift.baseline] >= a.lift.minLift))
 }
 fun Usable: set Analytic { { a: Analytic | all b: a + a.^dependsOn | gateOK[b] } }
@@ -479,14 +462,14 @@ pred earlier[a, b: PlotEvent] {
 }
 /* In effect at a point: since (inclusive) to until (exclusive), on one timeline. No point means the end of the story. */
 pred inEffect[l: Link, t: lone PlotEvent] {
-  no t => no l.until
+  no t => no l.untilEvent
   else {
-    all r: l.since + l.until | r.timeline = t.timeline          // the other timeline: it can't be placed, so it isn't in effect
-    some l.since => not earlier[t, l.since]
-    some l.until => earlier[t, l.until]
+    all r: l.sinceEvent + l.untilEvent | r.timeline = t.timeline          // the other timeline: it can't be placed, so it isn't in effect
+    some l.sinceEvent => not earlier[t, l.sinceEvent]
+    some l.untilEvent => earlier[t, l.untilEvent]
   }
 }
-pred placeable[l: Link, t: PlotEvent] { all r: l.since + l.until | r.timeline = t.timeline }
+pred placeable[l: Link, t: PlotEvent] { all r: l.sinceEvent + l.untilEvent | r.timeline = t.timeline }
 
 /* ---- denials (P12) -------------------------------------------------------------------------------------------- */
 pred makerGE[a, b: Maker] { a = Engine or b = Writer }
@@ -507,7 +490,7 @@ fun rank[v: View, m: MemberOf, k: Key, a: lone Group]: Int {
       rt = ((no m.route or m.route = Label) => 1 else (target[v, m] in Culture => ((m.route in Birth + Upbringing) => 0 else 1) else 0)),
       sg = (m.strength = Core => 0 else m.strength = Ordinary => 1 else 2),
       mk = (m.madeBy = Engine => 1 else 0) |
-    plus[plus[plus[plus[mul[heard, 200], mul[mk, 100]], mul[st, 30]], mul[rt, 10]], sg]
+    plus[plus[plus[plus[mul[heard, 36], mul[mk, 18]], mul[st, 6]], mul[rt, 3]], sg]
 }
 fun livePaths[v: View, c: Character, k: Key, t: lone PlotEvent]: set MemberOf {
   { m: MemberOf | m.from = c and stands[v, m] and passes[m, k] and inEffect[m, t] and not deniedPath[v, m, k, t] }
@@ -522,10 +505,10 @@ fun birthRel[v: View]: Character -> Group {
   { p: Character, g: Group | some m: MemberOf | m.from = p and stands[v, m] and m.route = Birth and m.hold = Owned and m.standing != Feigned and g = target[v, m] }
 }
 fun hasBirth[v: View]: set Character { birthRel[v].Group }
-fun gen1[v: View, c: Character]: set Character { c.up[v] }
-fun gen2[v: View, c: Character]: set Character { (gen1[v, c] - hasBirth[v]).up[v] }
-fun gen3[v: View, c: Character]: set Character { (gen2[v, c] - hasBirth[v]).up[v] }
-fun gen4[v: View, c: Character]: set Character { (gen3[v, c] - hasBirth[v]).up[v] }
+fun gen1[v: View, c: Character]: set Character { c.(up[v]) }
+fun gen2[v: View, c: Character]: set Character { (gen1[v, c] - hasBirth[v]).(up[v]) }
+fun gen3[v: View, c: Character]: set Character { (gen2[v, c] - hasBirth[v]).(up[v]) }
+fun gen4[v: View, c: Character]: set Character { (gen3[v, c] - hasBirth[v]).(up[v]) }
 fun dStart[v: View, c: Character]: Group -> Int {
   ((gen1[v, c] & hasBirth[v]).(birthRel[v]) -> 1) + ((gen2[v, c] & hasBirth[v]).(birthRel[v]) -> 2) +
   ((gen3[v, c] & hasBirth[v]).(birthRel[v]) -> 3) + ((gen4[v, c] & hasBirth[v]).(birthRel[v]) -> 4)
@@ -551,10 +534,10 @@ fun rPaths[v: View, c: Character, k: Key, t: lone PlotEvent]: Group -> Int {
 fun standingPaths[v: View, ps: Group -> Int, k: Key]: Group -> Int { { g: Group, r: Int | g -> r in ps and some firstStop[v, g, k] } }
 fun survivors[v: View, ps: Group -> Int, k: Key]: Group -> Int {
   { g: Group, r: Int | g -> r in standingPaths[v, ps, k] and isValue[v, g, k] and
-      no g2: Group, r2: Int | g2 -> r2 in standingPaths[v, ps, k] and firstStop[v, g, k] in firstStop[v, g2, k].^(tparent[v]) }
+      no g2: (standingPaths[v, ps, k]).Int | firstStop[v, g, k] in firstStop[v, g2, k].^(tparent[v]) }
 }
 fun tops[v: View, ps: Group -> Int, k: Key]: Group -> Int {
-  { g: Group, r: Int | g -> r in survivors[v, ps, k] and no g2: Group, r2: Int | g2 -> r2 in survivors[v, ps, k] and r2 < r }
+  { g: Group, r: Int | g -> r in survivors[v, ps, k] and no r2: Group.(survivors[v, ps, k]) | r2 < r }
 }
 pred conflictIn[v: View, ps: Group -> Int, k: Key] {
   some g1, g2: (tops[v, ps, k]).Int | stmt[v, g1, k] != stmt[v, g2, k]
@@ -724,7 +707,7 @@ assert ConflictOnlyAtEqualRank {
     rungOf[Full, c, k, t, a] = ru and ru in Membership + Descent + Birthplace + Residence implies {
       (outcomeOf[Full, c, k, t, a] = Conflict) iff
         (some g1, g2: (tops[Full, rungPaths[Full, ru, c, k, t, a], k]).Int | stmt[Full, g1, k] != stmt[Full, g2, k])
-      all r1, r2: Int, g1, g2: Group | (g1 -> r1 + g2 -> r2) in tops[Full, rungPaths[Full, ru, c, k, t, a], k] implies r1 = r2
+      lone Group.(tops[Full, rungPaths[Full, ru, c, k, t, a], k])
     }
   }
 }
@@ -802,7 +785,7 @@ run P14_EnginePartPreemptsWriterWhole {
     target[Full, mw] not in answerFrom[Full, c, k, t, a]
     rungOf[Full, c, k, t, a] = Membership
   }
-} for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
+} for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
 
 /* P30: an answer that changes when an absent link is read as "not known". Z3 built two worlds that differ in one link;
    here the world with the link is Full and the world without it is the view Without. */
@@ -812,7 +795,7 @@ run P30_AnswerChangesWhenAbsenceIsNotKnown {
     Without.objs = Obj - m
     answer[Without, c, k, t, a] != answer[Full, c, k, t, a]
   }
-} for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
+} for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
 /* The view with one link left out: the world in which that link is absent. The same can be done for a ParentOf or a ResidesIn. */
 lone sig Without extends View {}
 fact WithoutView { all w: Without | w.srcs = Source }
@@ -820,10 +803,10 @@ fact WithoutView { all w: Without | w.srcs = Source }
 /* P4, P20: two candidates for one referent that one entry can't both adopt */
 run P4_TwoCandidatesOneReferent {
   some disj d1, d2: Candidate, disj g1, g2: Group | d1.referent = d2.referent and g1.adoptedFrom = d1 and g2.adoptedFrom = d2
-} for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
+} for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
 run P4_TwoCandidatesOneWaiting {
   some disj d1, d2: Candidate | d1.referent = d2.referent and some adoptedFrom.d1 and no adoptedFrom.d2
-} for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
+} for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
 
 /* P27: a membership asked about on another timeline */
 run P27_MembershipOnAnotherTimeline {
@@ -832,71 +815,35 @@ run P27_MembershipOnAnotherTimeline {
     some firstStop[Full, target[Full, m], k]
     not shortcut[Full, c, k]
   }
-} for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
+} for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
 
 /* P7: a group that needs a culture's routes and a faction's scale. A single entity cannot be both a Culture and a Faction
    (the signatures are disjoint), so the nearest instance is a family: a faction entered by birth or upbringing alone. */
 run P7_FamilyFaction {
   some f: Family | some f.parent and f.routes in Birth + Upbringing
-} for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
+} for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
 
 /* ===================================================================================================================
-   P28: the life of a finding, over steps (Alloy 6 mutable sets and temporal operators)
+   Checks at scope 3: three of each kind, as in the Z3 version. The ordering of Level, UnitScale and EventScale makes
+   their scopes exact, so they are given here; scripts/run-alloy.sh writes the same commands at larger scopes.
    =================================================================================================================== */
-sig LifeFinding { by: one Analytic }          // an engine finding of any kind: a link, a claim or a candidate
-var sig LRevoked in LifeFinding {}            // withdrawn (revoked)
-var sig LAdopted in LifeFinding {}            // adopted by the writer
-var sig Passing in Analytic {}                // analytics whose latest control run passes
-
-pred stutter { LRevoked' = LRevoked and LAdopted' = LAdopted and Passing' = Passing }
-pred adopt[f: LifeFinding] { f not in LAdopted and LAdopted' = LAdopted + f and LRevoked' = LRevoked and Passing' = Passing }
-pred withdraw[f: LifeFinding] { LRevoked' = LRevoked + f and LAdopted' = LAdopted and Passing' = Passing }
-pred rerunPass[a: Analytic] { Passing' = Passing + a and LRevoked' = LRevoked and LAdopted' = LAdopted }
-pred rerunFail[a: Analytic] { Passing' = Passing - a and LRevoked' = LRevoked and LAdopted' = LAdopted }
-
-fact LifeTrace {
-  no LRevoked and no LAdopted
-  always (stutter or (some f: LifeFinding | adopt[f] or withdraw[f]) or (some a: Analytic | rerunPass[a] or rerunFail[a]))
-}
-fun Counting: set LifeFinding { { f: LifeFinding | f not in LRevoked and f not in LAdopted and f.by in Passing } }
-
-/* W1: a withdrawn finding never counts again. W2: a finding from a failing analytic counts nowhere.
-   W3: adoption happens once in every trace. W4: an adopted finding stops counting as the engine's. */
-assert WithdrawnNeverCountsAgain { always (all f: LifeFinding | f in LRevoked implies always f not in Counting) }
-assert FailingNeverCounts { always (all f: LifeFinding | f.by not in Passing implies f not in Counting) }
-assert AdoptionHappensOnce { always (all f: LifeFinding | adopt[f] implies after always not adopt[f]) }
-assert AdoptedStopsCounting { always (all f: LifeFinding | f in LAdopted implies f not in Counting) }
-/* Observations (expected to be satisfiable): a finding skipped while its analytic fails, not withdrawn, counts again
-   when the analytic recovers; a finding can be adopted after it was withdrawn (the build warns). */
-run SkippedThenCountsAgain { some f: LifeFinding | eventually (f.by not in Passing and f not in LRevoked and eventually f in Counting) } for 3 but 1..10 steps
-run AdoptedAfterWithdrawn { some f: LifeFinding | eventually (f in LRevoked and eventually adopt[f]) } for 3 but 1..10 steps
-
-/* ===================================================================================================================
-   Scopes: 3, 4 and 5 atoms per signature, up to 10 steps. Record the largest that finishes.
-   =================================================================================================================== */
-check NoCycles for 3 but 10 Int
-check NoCycles for 4 but 10 Int
-check NoCycles for 5 but 10 Int
-check NoCyclesOther for 5 but 10 Int
-check AffiliateTakesNothing for 5 but 10 Int
-check AffiliateTakesNothingGlobal for 5 but 10 Int
-check SplinterCarriesOnlyListed for 5 but 10 Int
-check FeignedPassesNoValue for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check ProjectedPassesNothing for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check GroupTraitNeverInherited for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check NoLowerRungOverHigher for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check NothingPreemptedByCoarser for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check NothingPreemptedByCoarserParent for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check ConflictOnlyAtEqualRank for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check EveryPathAccounted for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check EveryPathAccountedStrong for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check EngineNeverWritesWriterEntries for 5 but 10 Int
-check EngineNeverWritesWriterEntriesTrace for 5 but 10 Int
-check AdoptedOnce for 5 but 10 Int
-check FailingFindingNeverCounts for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check SourceCheckSeesEveryDifference for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check UnknownNeverFilled for 5 but 3 Character, 2 Timeline, 6 MemberOf, 10 Int
-check WithdrawnNeverCountsAgain for 3 but 1..10 steps
-check FailingNeverCounts for 3 but 1..10 steps
-check AdoptionHappensOnce for 3 but 1..10 steps
-check AdoptedStopsCounting for 3 but 1..10 steps
+check NoCycles for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check NoCyclesOther for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check AffiliateTakesNothing for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check AffiliateTakesNothingGlobal for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check SplinterCarriesOnlyListed for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check FeignedPassesNoValue for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check ProjectedPassesNothing for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check GroupTraitNeverInherited for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check NoLowerRungOverHigher for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check NothingPreemptedByCoarser for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check NothingPreemptedByCoarserParent for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check ConflictOnlyAtEqualRank for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check EveryPathAccounted for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check EveryPathAccountedStrong for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check EngineNeverWritesWriterEntries for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check EngineNeverWritesWriterEntriesTrace for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check AdoptedOnce for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check FailingFindingNeverCounts for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check SourceCheckSeesEveryDifference for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
+check UnknownNeverFilled for 3 but 8 Int, 7 Level, 4 UnitScale, 3 EventScale, 3 Culture, 3 Faction, 3 Place, 3 Character, 3 Timeline, 3 PlotEvent, 3 Lexicon, 3 Analytic, 3 Claim, 3 Candidate, 3 MemberOf, 3 Denies, 3 ResidesIn, 3 TakesPartIn, 3 ParentOf, 3 SplinterOf
