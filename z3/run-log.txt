@@ -1,0 +1,641 @@
+macro_micro_check.py, z3 5.4.1, scopes [3], timeout 120s per check
+[consistency] scope 3: facts and a non-empty world: sat in 0.4s
+[check] NoCycles (P8) scope 3: no counterexample (build 0.8s, solve 0.2s)
+[check] NoCycles (lexicon, analytic, parentage, splinter) (P8) scope 3: no counterexample (build 0.8s, solve 0.6s)
+[check] NoCycles (walk edges, ADDED_walk_terminates off) (P8,P9) scope 3: COUNTEREXAMPLE (build 0.8s, solve 0.2s)
+    question: C3, K1, at E3, audience -
+    answer: not-inheritable by none
+    K1: disagreement (group)
+    K2: disagreement (group)
+    K3: expression (member, outward)
+    G1 culture; parent G2; routes upbringing; declares K2=S1(writer); entry source paratext; adopted from CD3
+    G2 culture; routes upbringing
+    G3 culture; parent G1; routes upbringing; entry source paratext
+    G4 faction; organisation; routes oath; entry source paratext
+    G5 faction; alliance; routes oath; declares K2=S1(text) K3=S1(text); entry source paratext
+    G6 faction; parent G4; division; structural; routes oath; declares K1=S1(paratext) K3=S1(paratext); entry source paratext
+    C3 character
+    P3 place; realm; physical
+    T1 timeline
+    E2 on T1; event; chronology 2; parent E3
+    E3 on T1; period; chronology 3
+    A1 signal; usable False; depends on -; no run
+    A2 derivation; usable True; depends on -
+    A3 signal; usable False; depends on -; no run
+    CL1 claim on G5 K3=S1; text via A1
+    CL2 claim on G5 K2=S1; text via A3
+    CD2 candidate type faction; referent 1; paratext via A3
+    CL3 claim on G6 K1=S1; paratext via A1
+    CD3 candidate type culture; referent 1; paratext via A3
+    M1 member: C3 -> CD2; engine; source paratext via A1; birth; active; owned; core
+    M2 member: C3 -> CD3; engine; source paratext via A1; birth; active; owned; core
+    M3 member: C3 -> CD3; engine; source paratext via A1; birth; active; owned; core
+    DN2 denies: C3 -> G1; writer; source text via A1; adopts DN3
+    DN3 denies: C3 -> G1; engine; source paratext via A1
+    RS1 resides: C3 -> P3; engine; source paratext via A3
+    RS2 resides: C3 -> P3; writer; source text via A3; adopts RS1
+    TP1 takes: C3 -> E2; engine; source inferred via A2
+    TP2 takes: C3 -> E2; writer; source text via A2; adopts TP1
+    SP1 splinter: G1 -> G5; writer; lists nothing
+    SP2 splinter: G6 -> G1; writer; lists nothing
+    SP3 splinter: G5 -> G3; writer; lists nothing
+[check] AffiliateTakesNothing (P9) scope 3: no counterexample (build 0.7s, solve 0.1s)
+[check] AffiliateTakesNothing (global form, with splinter detours) (P9) scope 3: COUNTEREXAMPLE (build 0.9s, solve 0.4s)
+    question: C3, K3, at end of story, audience -
+    answer: value by membership, from G4
+    K1: disagreement (group)
+    K2: expression (member, outward)
+    K3: expression (member, outward)
+    G1 culture; routes upbringing; declares K1=S1(paratext) K2=S1(paratext); entry source paratext; adopted from CD1
+    G4 faction; parent G5; division; structural; routes place; declares K1=S1(writer) K2=S1(paratext) K3=S1(paratext)
+    G5 faction; organisation; routes place; entry source paratext
+    G6 faction; parent G4; unit; affiliated; routes place; declares K1=S1(text) K2=S1(paratext); entry source text; adopted from CD3
+    C3 character; override K1 replace S1; override K2 replace S1
+    P2 place; site; physical; parent P3
+    P3 place; street; mobile
+    T2 timeline
+    E1 on T2; period; chronology 1
+    E3 on T2; event; chronology 2; parent E1
+    A1 signal; usable False; depends on -; run 0 fires of 0 cases
+    A2 signal; usable True; depends on -; run 0 fires of 1 cases
+    A3 signal; usable False; depends on -; no run
+    CL1 claim on G4 K3=S1; paratext via A1
+    CD1 candidate type culture; referent 1; paratext via A3
+    CL3 claim on G6 K1=S1; text via A3
+    CD3 candidate type faction; referent 1; text via A1
+    M1 member: C3 -> CD3; engine; source paratext via A2; -; feigned; owned; core; since E1
+    DN2 denies: C3 -> G4; writer; source paratext via A2; since E3
+    DN3 denies: C3 -> G6; writer; source paratext via A2
+    RS1 resides: C3 -> P3; engine; source paratext via A1; since E1; until E3
+    RS3 resides: C3 -> P3; engine; source paratext via A1; since E1
+    TP1 takes: C3 -> E3; engine; source paratext via A3
+    TP3 takes: C3 -> E3; writer; source text via A3; adopts TP1
+    SP2 splinter: G1 -> G4; writer; lists K3
+    SP3 splinter: G6 -> G1; writer; lists K3
+[check] SplinterCarriesOnlyListed (P9) scope 3: no counterexample (build 0.7s, solve 0.1s)
+[check] FeignedPassesNoValue (P12) scope 3: no counterexample (build 0.7s, solve 0.1s)
+[check] ProjectedPassesNothing (P12) scope 3: no counterexample (build 0.7s, solve 0.1s)
+[check] GroupTraitNeverInherited (P12) scope 3: no counterexample (build 0.7s, solve 0.1s)
+[check] NoLowerRungOverHigher (P13) scope 3: no counterexample (build 0.7s, solve 0.2s)
+[check] NothingPreemptedByCoarser (structural hierarchy) (P14) scope 3: no counterexample (build 1.3s, solve 13.3s)
+[check] NothingPreemptedByCoarser (parent hierarchy) (P14) scope 3: COUNTEREXAMPLE (build 1.3s, solve 0.3s)
+    question: C3, K1, at E2, audience -
+    answer: conflict by membership, from G4, G6
+    K1: expression (member, outward)
+    K2: value (member, inward)
+    K3: value (member, inward)
+    G1 culture; parent G3; routes birth/place; entry source paratext; adopted from CD3
+    G2 culture; parent G3; routes birth/place; entry source paratext; adopted from CD1
+    G3 culture; routes birth/place; declares K2=S1(paratext) K3=S1(writer); entry source paratext
+    G4 faction; alliance; routes place; declares K1=S3(paratext); entry source paratext; adopted from CD2
+    G6 faction; parent G4; organisation; affiliated; routes place; declares K1=S2(text) K2=S1(paratext) K3=S1(paratext)
+    C1 character; born in P1
+    C3 character; override K2 replace S1
+    P1 place; street; physical; parent P3
+    P3 place; district; mobile
+    T3 timeline
+    E1 on T3; event; chronology 3; parent E2
+    E2 on T3; period; chronology 2
+    E3 on T3; scene; chronology 3; parent E1
+    A1 signal; usable False; depends on -; no run
+    A2 derivation; usable True; depends on -
+    A3 signal; usable True; depends on -; run 0 fires of 1 cases
+    CL1 claim on G6 K2=S1; paratext via A3
+    CD1 candidate type culture; referent 1; paratext via A3
+    CD2 candidate type group; referent 1; paratext via A1
+    CL3 claim on G6 K1=S1; text via A1
+    CD3 candidate type culture; referent 1; paratext via A3
+    M1 member: C3 -> CD2; engine; source inferred via A2; oath; contested; owned; core
+    M2 member: C3 -> CD1; engine; source inferred via A2; upbringing; contested; owned; core
+    DN1 denies: C3 -> CD3; engine; source inferred via A2; since E1; until E3
+    DN3 denies: C3 -> G3; writer; source paratext; since E1
+    RS2 resides: C3 -> P1; engine; source paratext via A1; until E1
+    RS3 resides: C3 -> P1; engine; source paratext via A1; since E1
+    TP1 takes: C1 -> E1; engine; source paratext via A3
+    TP2 takes: C1 -> E1; writer; source text via A3; adopts TP1
+    SP1 splinter: G3 -> G6; writer; lists K1
+[check] ConflictOnlyAtEqualRank (P15) scope 3: no counterexample (build 0.8s, solve 0.4s)
+[check] EveryPathAccounted (P16) scope 3: no counterexample (build 0.8s, solve 37.4s)
+[check] EveryPathAccounted lemma (the rung looked at with a surviving value answers) (P16) scope 3: no counterexample (build 0.7s, solve 0.2s)
+[check] EveryPathAccounted (unreached rungs also count) (P16) scope 3: COUNTEREXAMPLE (build 0.7s, solve 0.4s)
+    question: C3, K1, at E3, audience -
+    answer: value by membership, from G2
+    K1: expression (member, outward)
+    K2: value (member, inward)
+    K3: expression (member, outward)
+    G1 culture; parent G2; routes birth; declares K1=S1(paratext) K2=S1(paratext) K3=S1(paratext); entry source text; adopted from CD1
+    G2 culture; routes upbringing/place; declares K1=S1(writer); entry source paratext
+    G3 culture; routes upbringing; declares K1=S1(writer) K2=S1(writer); entry source text; adopted from CD3
+    G5 faction; organisation; routes place; declares K1=S1(writer) K3=S1(paratext); entry source paratext
+    G6 faction; parent G5; division; structural; routes oath; declares K1=S1(writer); entry source paratext; adopted from CD2
+    C2 character; override K1 replace S1
+    C3 character; override K3 replace S1
+    P1 place; realm; physical
+    T1 timeline
+    E1 on T1; period; chronology 2
+    E3 on T1; period; chronology 1
+    A1 signal; usable True; depends on -; run 0 fires of 1 cases
+    A2 signal; usable False; depends on -; run 0 fires of 0 cases
+    A3 signal; usable False; depends on -; no run
+    CD1 candidate type group; referent 1; text via A2
+    CL2 claim on G5 K3=S1; paratext via A3
+    CD2 candidate type group; referent 1; paratext via A3
+    CD3 candidate type group; referent 1; text via A3
+    M1 member: C2 -> G1; writer; source paratext via A3; birth; contested; owned; core
+    M2 member: C3 -> G2; writer; source paratext; place; contested; owned; core; until E1
+    DN1 denies: C2 -> CD2; engine; source paratext via A3; since E3; until E1
+    DN3 denies: C2 -> G6; writer; source text via A3; adopts DN1; since E3; until E1
+    PO2 parent: C2 -> C3; writer
+    SP1 splinter: G1 -> G3; writer; lists nothing
+[check] EngineNeverWritesWriterEntries (makers) (P19) scope 3: no counterexample (build 0.7s, solve 0.2s)
+[check] EngineNeverWritesWriterEntries (value traces its finding) (P19,P20) scope 3: COUNTEREXAMPLE (build 0.7s, solve 0.2s)
+    question: C3, K1, at E3, audience -
+    answer: unknown by none
+    K1: expression (member, outward)
+    K2: value (member, inward)
+    K3: value (member, inward)
+    G1 culture; routes upbringing; declares K1=S1(inferred); entry source paratext
+    G2 culture; parent G1; routes birth; declares K2=S1(paratext) K3=S1(inferred); entry source paratext
+    G3 culture; parent G2; routes birth; declares K2=S1(paratext) K3=S1(inferred)
+    G4 faction; parent G5; organisation; structural; family; routes birth; declares K3=S1(writer)
+    G5 faction; alliance; routes place; declares K2=S1(inferred)
+    G6 faction; parent G4; division; structural; routes oath; declares K3=S1(inferred)
+    C2 character
+    C3 character
+    P3 place; realm; mobile
+    T1 timeline
+    E2 on T1; period; chronology 2
+    E3 on T1; event; chronology 3; parent E2
+    A1 derivation; usable True; depends on -
+    CL1 claim on G2 K3=S1; inferred via A1
+    CL2 claim on G6 K3=S1; inferred via A1
+    CL3 claim on G5 K2=S1; inferred via A1
+    M1 member: C3 -> G1; engine; source inferred via A1; label; active; projected; core; until E2
+    M2 member: C3 -> G1; writer; source text via A1; adopts M1; label; active; projected; core
+    M3 member: C3 -> G1; writer; source paratext; label; active; projected; core
+    DN1 denies: C3 -> G1; engine; source inferred via A1
+    DN2 denies: C3 -> G1; writer; source text via A1; adopts DN1
+    RS1 resides: C3 -> P3; engine; source inferred via A1
+    RS2 resides: C3 -> P3; writer; source text via A1; adopts RS1
+    TP1 takes: C3 -> E3; engine; source inferred via A1
+    TP2 takes: C3 -> E3; writer; source text via A1; adopts TP1
+    SP1 splinter: G1 -> G6; writer; lists nothing
+[check] AdoptedOnce (P20) scope 3: no counterexample (build 0.7s, solve 3.0s)
+[check] FailingFindingNeverCounts (P22) scope 3: no counterexample (build 0.7s, solve 0.1s)
+[check] SourceCheckSeesEveryDifference (answer record) (P25) scope 3: COUNTEREXAMPLE (build 1.3s, solve 1.7s)
+    question: C1, K2, at E1, audience -
+    answer: value by membership, from G3
+    K1: value (member, inward)
+    K2: value (member, inward)
+    K3: expression (member, outward)
+    G1 culture; routes upbringing; declares K1=S1(inferred) K3=S2(inferred); entry source text; adopted from CD1
+    G2 culture; routes birth/place; declares K3=S1(paratext); entry source paratext
+    G3 culture; parent G2; routes upbringing/place; home P1; declares K1=S2(writer) K2=S1(writer) K3=S2(writer); entry source paratext; adopted from CD3
+    G4 faction; alliance; family; routes upbringing; declares K1=S3(inferred) K2=S3(inferred) K3=S1(paratext); entry source paratext; adopted from CD2
+    G5 faction; parent G4; organisation; structural; routes birth/place; declares K1=S1(inferred); entry source paratext
+    G6 faction; parent G5; division; structural; family; routes birth; declares K1=S1(writer) K3=S1(inferred); entry source paratext
+    C1 character; override K1 replace S1; override K3 replace S1
+    C2 character
+    C3 character
+    P1 place; street; physical; home of G3
+    P2 place; site; physical; parent P1
+    P3 place; room; physical; parent P2
+    T2 timeline
+    E1 on T2; period; chronology 1
+    A1 derivation; usable True; depends on -
+    A3 signal; usable True; depends on -; run 0 fires of 1 cases
+    CD1 candidate type group; referent 1; text via A3
+    CL2 claim on G4 K1=S1; inferred via A1
+    CD2 candidate type faction; referent 1; paratext via A3
+    CL3 claim on G5 K1=S1; inferred via A1
+    CD3 candidate type culture; referent 1; paratext via A3
+    M1 member: C3 -> G2; engine; source inferred via A1; birth; active; owned; marginal
+    M2 member: C1 -> CD3; engine; source inferred via A1; oath; active; owned; marginal
+    M3 member: C3 -> G5; engine; source text via A3; birth; active; owned; marginal
+    DN1 denies: C1 -> CD1; engine; source text via A3
+    RS2 resides: C1 -> P2; writer; source paratext via A2
+    RS3 resides: C1 -> P3; writer; source paratext
+    PO3 parent: C3 -> C1; writer
+    SP1 splinter: G5 -> G1; writer; lists nothing
+    SP3 splinter: G2 -> G6; writer; lists K2
+[check] SourceCheckSeesEveryDifference (a difference has a text or inferred cause) (P25) scope 3: unknown (build 1.2s, solve 120.7s)
+[check] UnknownNeverFilled (P29) scope 3: no counterexample (build 0.9s, solve 5.6s)
+[find] P14: an engine link to a part preempts the writer's link to the whole scope 3: instance (build 0.7s, solve 0.4s)
+    question: C1, K3, at end of story, audience G6
+    answer: value by membership, from G6
+    K1: disagreement (group)
+    K2: expression (member, outward)
+    K3: expression (member, outward)
+    G1 culture; routes upbringing; declares K1=S1(writer) K2=S1(writer); entry source text; adopted from CD1
+    G4 faction; organisation; family; routes birth; declares K1=S1(paratext) K3=S1(inferred)
+    G5 faction; parent G4; division; structural; family; routes upbringing; declares K2=S1(paratext); entry source text; adopted from CD3
+    G6 faction; parent G5; unit; structural; routes birth/oath; declares K2=S1(writer) K3=S1(paratext); entry source paratext; adopted from CD2
+    C1 character; override K1 replace S1
+    P1 place; room; physical; parent P3
+    P2 place; room; physical; parent P3
+    P3 place; site; mobile
+    T1 timeline
+    E1 on T1; period; chronology 3
+    E2 on T1; event; chronology 1; parent E1
+    E3 on T1; scene; chronology 2; parent E2
+    A1 signal; usable False; depends on -; no run
+    A2 signal; usable False; depends on -; no run
+    A3 derivation; usable True; depends on -
+    CD1 candidate type culture; referent 1; text via A1
+    CD2 candidate type faction; referent 1; paratext via A2
+    CL3 claim on G4 K3=S1; inferred via A3
+    CD3 candidate type faction; referent 1; text via A2
+    M1 member: C1 -> G5; writer; source paratext via A3; -; contested; owned; core; since E2
+    M2 member: C1 -> G6; engine; source inferred via A3; birth; contested; owned; core; since E1
+    DN1 denies: C1 -> G1; writer; source text via A2; adopts DN2; until E3
+    DN2 denies: C1 -> CD1; engine; source paratext via A2
+    SP2 splinter: G6 -> G1; writer; lists nothing
+    SP3 splinter: G4 -> G1; writer; lists nothing
+[find] P27: a membership asked about on another timeline scope 3: instance (build 0.7s, solve 0.2s)
+    question: C2, K3, at E1, audience -
+    answer: unknown by none
+    K1: expression (member, outward)
+    K2: expression (member, outward)
+    K3: expression (member, outward)
+    G1 culture; routes birth; declares K2=S1(paratext) K3=S1(paratext); entry source paratext
+    G3 culture; routes birth; declares K2=S1(paratext) K3=S1(paratext)
+    G4 faction; organisation; routes place; declares K2=S2(writer); entry source text; adopted from CD1
+    G6 faction; division; routes oath; declares K1=S1(writer); entry source paratext; adopted from CD2
+    C1 character; override K1 replace S1; override K2 replace S1; override K3 replace S1
+    C2 character; override K2 replace S1
+    C3 character; override K1 replace S1; override K2 replace S1; override K3 replace S1
+    P3 place; realm; physical
+    T2 timeline
+    T3 timeline
+    E1 on T2; period; chronology 1
+    E2 on T3; period; chronology 2
+    A1 signal; usable False; depends on -; no run
+    A2 signal; usable False; depends on -; no run
+    A3 signal; usable False; depends on -; no run
+    CD1 candidate type group; referent 1; text via A3
+    CL2 claim on G3 K2=S1; paratext via A3
+    CD2 candidate type faction; referent 1; paratext via A1
+    CD3 candidate type culture; referent 1; text via A3
+    M1 member: C2 -> G1; writer; source paratext via A1; birth; active; owned; core; since E2
+    M2 member: C3 -> CD3; engine; source paratext via A3; label; active; projected; core; until E1
+    M3 member: C1 -> CD1; engine; source paratext via A1; label; active; projected; core; until E1
+    DN1 denies: C1 -> G1; writer; source paratext; since E1
+    DN2 denies: C3 -> G4; engine; source paratext via A2; until E1
+    DN3 denies: C3 -> G4; writer; source text via A2; adopts DN2
+    RS1 resides: C3 -> P3; writer; source paratext via A3; until E2
+    SP2 splinter: G3 -> G1; writer; lists nothing
+    SP3 splinter: G4 -> G6; writer; lists nothing
+[find] P4,P20: two candidates for one referent, each adopted into its own entry scope 3: instance (build 0.7s, solve 0.2s)
+    question: C2, K1, at end of story, audience -
+    answer: not-inheritable by none
+    K1: disagreement (group)
+    K2: disagreement (group)
+    K3: value (member, inward)
+    G1 culture; parent G2; routes upbringing; declares K2=S1(paratext); entry source text; adopted from CD1
+    G2 culture; parent G3; routes upbringing; declares K2=S1(paratext) K3=S1(text); entry source paratext; adopted from CD2
+    G3 culture; routes upbringing; declares K1=S1(paratext) K2=S1(paratext); entry source paratext
+    C1 character
+    C2 character
+    C3 character
+    P3 place; realm; physical
+    T1 timeline
+    E2 on T1; period; chronology 2
+    E3 on T1; event; chronology 3; parent E2
+    A1 signal; usable False; depends on -; no run
+    CL1 claim on G2 K3=S1; text via A1
+    CD1 candidate type group; referent 1; text via A1
+    CL2 claim on G3 K1=S1; paratext via A1
+    CD2 candidate type culture; referent 1; paratext via A1
+    M1 member: C3 -> CD1; engine; source paratext via A1; birth; active; owned; core
+    M2 member: C3 -> CD1; engine; source paratext via A1; birth; active; owned; core
+    DN2 denies: C3 -> G1; writer; source text via A1; adopts DN3
+    DN3 denies: C3 -> CD1; engine; source paratext via A1
+    RS1 resides: C3 -> P3; engine; source paratext via A1
+    RS2 resides: C3 -> P3; writer; source text via A1; adopts RS1
+    TP1 takes: C3 -> E3; engine; source paratext via A1
+    TP2 takes: C3 -> E3; writer; source text via A1; adopts TP1
+[find] P4,P20: one entry adopts both candidates of one referent scope 3: no instance (build 0.8s, solve 0.2s)
+[find] P4,P20: two candidates for one referent, one waiting scope 3: instance (build 0.7s, solve 0.1s)
+    question: C2, K3, at end of story, audience -
+    answer: unknown by none
+    K1: value (member, inward)
+    K2: value (member, inward)
+    K3: expression (member, outward)
+    G1 culture; parent G2; routes upbringing; entry source paratext
+    G2 culture; routes upbringing; declares K2=S1(paratext) K3=S1(paratext); entry source paratext; adopted from CD3
+    G3 culture; parent G1; routes upbringing; declares K1=S1(paratext) K3=S1(paratext)
+    G5 faction; alliance; routes oath; entry source paratext; adopted from CD1
+    G6 faction; parent G5; organisation; structural; routes oath; declares K2=S1(text) K3=S1(inferred); entry source paratext
+    C2 character
+    P2 place; site; physical; parent P3
+    P3 place; street; mobile
+    A1 derivation; usable True; depends on -
+    A2 signal; usable False; depends on -; no run
+    A3 signal; usable False; depends on -; run 0 fires of 0 cases
+    CL1 claim on G2 K3=S1; paratext via A3
+    CD1 candidate type faction; referent 1; paratext via A3
+    CL2 claim on G6 K3=S1; inferred via A1
+    CD2 candidate type faction; referent 1; paratext via A3
+    CL3 claim on G6 K2=S1; text via A3
+    CD3 candidate type culture; referent 1; paratext via A2
+    M1 member: C2 -> CD1; engine; source paratext via A3; birth; active; owned; core
+    M2 member: C2 -> CD1; engine; source text via A3; birth; active; owned; core
+    M3 member: C2 -> G1; writer; source paratext via A3; label; active; projected; core
+    RS1 resides: C2 -> P3; engine; source inferred via A1
+    RS2 resides: C2 -> P3; writer; source text via A1; adopts RS1
+[find] P7: a faction entered by a culture's routes alone scope 3: instance (build 0.7s, solve 0.2s)
+    question: C3, K1, at end of story, audience G2
+    answer: unknown by none
+    K1: value (member, inward)
+    K2: value (member, inward)
+    K3: expression (member, outward)
+    G1 culture; parent G3; routes upbringing; declares K3=S1(paratext); entry source paratext; adopted from CD2
+    G2 culture; parent G1; routes upbringing; declares K1=S1(writer) K3=S1(inferred); entry source paratext
+    G3 culture; routes upbringing; declares K1=S2(inferred) K3=S1(paratext); entry source paratext
+    G4 faction; parent G5; organisation; structural; family; routes upbringing; declares K3=S1(inferred); entry source paratext
+    G5 faction; alliance; routes oath; entry source paratext
+    C3 character
+    P3 place; realm; physical
+    A1 derivation; usable True; depends on -
+    A2 signal; usable False; depends on -; no run
+    A3 derivation; usable True; depends on -
+    CL1 claim on G3 K3=S1; paratext via A2
+    CL2 claim on G3 K1=S2; inferred via A3
+    CD2 candidate type group; referent 1; paratext via A2
+    CL3 claim on G4 K3=S1; inferred via A3
+    CD3 candidate type faction; referent 1; text via A2
+    M1 member: C3 -> CD2; engine; source inferred via A1; birth; active; owned; core
+    M2 member: C3 -> CD2; engine; source inferred via A1; birth; active; owned; core
+    M3 member: C3 -> CD3; engine; source inferred via A1; birth; active; owned; core
+    DN1 denies: C3 -> CD2; engine; source inferred via A1
+    DN2 denies: C3 -> G1; writer; source text via A1; adopts DN1
+    RS1 resides: C3 -> P3; engine; source inferred via A1
+    RS2 resides: C3 -> P3; writer; source text via A1; adopts RS1
+[find] P7: one entity that is both a culture and a faction scope 3: no instance (build 0.8s, solve 0.1s)
+[find] P30: an answer that changes when an absent member link is read as 'not known' scope 3: instance (build 1.5s, solve 8.5s)
+  world A (the link is absent: read as 'no'):
+    question: C3, K1, at E3, audience G1
+    answer: value by world default
+    K1: expression (member, outward); world default S2
+    K2: value (member, inward)
+    K3: value (member, inward); world default S3
+    G1 culture; parent G2; routes upbringing/place; home P1,P2,P3; declares K2=S3(writer) K3=S2(writer); entry source paratext; adopted from CD2
+    G2 culture; parent G3; routes birth/place; home P1,P2; declares K3=S3(paratext); excludes K1,K2; entry source paratext; adopted from CD1
+    G3 culture; routes birth/place; home P1,P2; declares K1=S2(writer) K2=S3(paratext) K3=S3(paratext); entry source paratext; adopted from CD3
+    G4 faction; division; routes birth/oath/place; home P1; declares K1=S1(paratext) K2=S3(writer) K3=S1(writer); entry source paratext
+    G6 faction; organisation; routes oath; home P1; declares K1=S1(paratext); entry source paratext
+    C2 character; override K2 replace S2
+    C3 character; born in P3; override K2 replace S2; override K3 replace S3
+    P1 place; room; virtual; home of G1,G2,G3,G4,G6
+    P3 place; site; physical; home of G1
+    T1 timeline
+    T3 timeline
+    E1 on T1; period; chronology 2
+    E2 on T1; scene; chronology 1; parent E3
+    E3 on T1; event; chronology 3; parent E1
+    A1 signal; usable True; depends on -; run 0 fires of 1 cases
+    A2 signal; usable False; depends on -; no run
+    A3 signal; usable False; depends on A2; run 1 fires of 1 cases
+    CD1 candidate type group; referent 1; paratext via A3
+    CD2 candidate type group; referent 1; paratext via A1
+    CD3 candidate type culture; referent 1; paratext via A1
+    M2 member: C3 -> G1; engine; source paratext via A3; upbringing; contested; owned; marginal; until E2
+    M3 member: C3 -> G1; engine; source paratext via A1; upbringing; contested; owned; marginal; until E1
+    DN1 denies: C3 -> G2; writer; source paratext via A1; until E3
+    DN3 denies: C2 -> G4; engine; source paratext via A3; until E1
+    RS1 resides: C2 -> P1; engine; source paratext via A3; until E3
+    RS3 resides: C2 -> P1; writer; source text via A3; adopts RS1; since E2
+    PO1 parent: C3 -> C2; writer
+    PO3 parent: C3 -> C2; writer
+    SP1 splinter: G3 -> G4; writer; lists K3
+  world B (the link is present: a completion):
+    question: C3, K1, at E3, audience G1
+    answer: value by membership, from G3
+    K1: expression (member, outward); world default S2
+    K2: value (member, inward)
+    K3: value (member, inward); world default S3
+    G1 culture; parent G2; routes upbringing/place; home P1,P2,P3; declares K2=S3(writer) K3=S2(writer); entry source paratext; adopted from CD2
+    G2 culture; parent G3; routes birth/place; home P1,P2; declares K3=S3(paratext); excludes K1,K2; entry source paratext; adopted from CD1
+    G3 culture; routes birth/place; home P1,P2; declares K1=S2(writer) K2=S3(paratext) K3=S3(paratext); entry source paratext; adopted from CD3
+    G4 faction; division; routes birth/oath/place; home P1; declares K1=S1(paratext) K2=S3(writer) K3=S1(writer); entry source paratext
+    G6 faction; organisation; routes oath; home P1; declares K1=S1(paratext); entry source paratext
+    C2 character; override K2 replace S2
+    C3 character; born in P3; override K2 replace S2; override K3 replace S3
+    P1 place; room; virtual; home of G1,G2,G3,G4,G6
+    P3 place; site; physical; home of G1
+    T1 timeline
+    T3 timeline
+    E1 on T1; period; chronology 2
+    E2 on T1; scene; chronology 1; parent E3
+    E3 on T1; event; chronology 3; parent E1
+    A1 signal; usable True; depends on -; run 0 fires of 1 cases
+    A2 signal; usable False; depends on -; no run
+    A3 signal; usable False; depends on A2; run 1 fires of 1 cases
+    CD1 candidate type group; referent 1; paratext via A3
+    CD2 candidate type group; referent 1; paratext via A1
+    CD3 candidate type culture; referent 1; paratext via A1
+    M1 member: C3 -> G3; engine; source paratext via A1; -; active; owned; marginal
+    M2 member: C3 -> G1; engine; source paratext via A3; upbringing; contested; owned; marginal; until E2
+    M3 member: C3 -> G1; engine; source paratext via A1; upbringing; contested; owned; marginal; until E1
+    DN1 denies: C3 -> G2; writer; source paratext via A1; until E3
+    DN3 denies: C2 -> G4; engine; source paratext via A3; until E1
+    RS1 resides: C2 -> P1; engine; source paratext via A3; until E3
+    RS3 resides: C2 -> P1; writer; source text via A3; adopts RS1; since E2
+    PO1 parent: C3 -> C2; writer
+    PO3 parent: C3 -> C2; writer
+    SP1 splinter: G3 -> G4; writer; lists K3
+[find] P30: an answer that changes when an absent parent link is read as 'not known' scope 3: instance (build 1.5s, solve 9.4s)
+  world A (the link is absent: read as 'no'):
+    question: C3, K3, at E3, audience -
+    answer: unknown by none
+    K1: value (member, inward)
+    K2: expression (member, outward)
+    K3: value (member, inward)
+    G4 faction; parent G5; unit; affiliated; routes birth/place; declares K2=S1(writer); entry source text; adopted from CD2
+    G5 faction; organisation; routes place; declares K2=S1(writer) K3=S1(paratext); entry source paratext
+    G6 faction; parent G5; division; structural; routes oath; declares K2=S2(writer) K3=S1(paratext); entry source text; adopted from CD1
+    C1 character; override K1 negate; override K2 negate; override K3 negate
+    C2 character; override K1 negate; override K2 negate; override K3 replace S3
+    C3 character
+    T1 timeline
+    T2 timeline
+    T3 timeline
+    E1 on T2; event; chronology 3; parent E3
+    E2 on T2; event; chronology 2; parent E3
+    E3 on T2; period; chronology 1
+    A1 signal; usable False; depends on -; no run
+    A2 signal; usable True; depends on -; run 0 fires of 1 cases
+    A3 signal; usable False; depends on A1,A2; run 0 fires of 1 cases
+    CL1 claim on G5 K3=S1; paratext via A3
+    CD1 candidate type group; referent 1; text via A3
+    CD2 candidate type faction; referent 1; text via A2
+    CL3 claim on G6 K3=S1; paratext via A3
+    CD3 candidate type group; referent 1; paratext via A1
+    M1 member: C1 -> G4; engine; source text via A2; birth; active; owned; core
+    M2 member: C1 -> CD3; engine; source paratext via A3; place; contested; owned; core; since E2
+    M3 member: C1 -> G6; writer; source paratext via A3; -; contested; owned; marginal; until E3
+    DN3 denies: C3 -> CD1; engine; source paratext via A2; until E2
+    TP2 takes: C1 -> E1; writer; source text via A3; adopts TP3
+    TP3 takes: C1 -> E1; engine; source paratext via A3
+    PO2 parent: C2 -> C3; writer
+    SP2 splinter: G4 -> G6; writer; lists K3
+  world B (the link is present: a completion):
+    question: C3, K3, at E3, audience -
+    answer: value by descent, from G6
+    K1: value (member, inward)
+    K2: expression (member, outward)
+    K3: value (member, inward)
+    G4 faction; parent G5; unit; affiliated; routes birth/place; declares K2=S1(writer); entry source text; adopted from CD2
+    G5 faction; organisation; routes place; declares K2=S1(writer) K3=S1(paratext); entry source paratext
+    G6 faction; parent G5; division; structural; routes oath; declares K2=S2(writer) K3=S1(paratext); entry source text; adopted from CD1
+    C1 character; override K1 negate; override K2 negate; override K3 negate
+    C2 character; override K1 negate; override K2 negate; override K3 replace S3
+    C3 character
+    T1 timeline
+    T2 timeline
+    T3 timeline
+    E1 on T2; event; chronology 3; parent E3
+    E2 on T2; event; chronology 2; parent E3
+    E3 on T2; period; chronology 1
+    A1 signal; usable False; depends on -; no run
+    A2 signal; usable True; depends on -; run 0 fires of 1 cases
+    A3 signal; usable False; depends on A1,A2; run 0 fires of 1 cases
+    CL1 claim on G5 K3=S1; paratext via A3
+    CD1 candidate type group; referent 1; text via A3
+    CD2 candidate type faction; referent 1; text via A2
+    CL3 claim on G6 K3=S1; paratext via A3
+    CD3 candidate type group; referent 1; paratext via A1
+    M1 member: C1 -> G4; engine; source text via A2; birth; active; owned; core
+    M2 member: C1 -> CD3; engine; source paratext via A3; place; contested; owned; core; since E2
+    M3 member: C1 -> G6; writer; source paratext via A3; -; contested; owned; marginal; until E3
+    DN3 denies: C3 -> CD1; engine; source paratext via A2; until E2
+    TP2 takes: C1 -> E1; writer; source text via A3; adopts TP3
+    TP3 takes: C1 -> E1; engine; source paratext via A3
+    PO1 parent: C1 -> C3; writer
+    PO2 parent: C2 -> C3; writer
+    SP2 splinter: G4 -> G6; writer; lists K3
+[find] P30: an answer that changes when an absent resides link is read as 'not known' scope 3: instance (build 1.5s, solve 8.2s)
+  world A (the link is absent: read as 'no'):
+    question: C2, K3, at E1, audience -
+    answer: value by world default
+    K1: disagreement (group)
+    K2: expression (member, outward)
+    K3: expression (member, outward); world default S2
+    G1 culture; routes upbringing/place; home P2,P3; declares K2=S1(writer) K3=S2(paratext); entry source paratext; adopted from CD3
+    G3 culture; parent G1; routes upbringing/place; home P1,P2; declares K1=S3(paratext); entry source paratext
+    G4 faction; division; routes birth/place; home P1; declares K2=S3(paratext) K3=S2(paratext); entry source text; adopted from CD1
+    G5 faction; parent G4; unit; affiliated; routes birth/place; home P1; declares K1=S1(paratext) K2=S2(writer) K3=S3(paratext); entry source text; adopted from CD2
+    C2 character; override K2 replace S2
+    C3 character; override K1 replace S3; override K2 replace S2
+    P1 place; site; virtual; home of G3,G4,G5
+    P2 place; room; physical; home of G1,G3
+    T1 timeline
+    T2 timeline
+    T3 timeline
+    E1 on T1; event; chronology 1; parent E3
+    E3 on T1; period; chronology 2
+    A1 signal; usable True; depends on -; run 0 fires of 1 cases
+    A2 signal; usable False; depends on -; no run
+    A3 signal; usable False; depends on A1,A2; no run
+    CL1 claim on G5 K1=S3; paratext via A3
+    CD1 candidate type group; referent 1; text via A2
+    CL2 claim on G5 K3=S2; paratext via A3
+    CD2 candidate type faction; referent 1; text via A3
+    CD3 candidate type culture; referent 1; paratext via A3
+    M1 member: C3 -> G5; writer; source paratext; birth; active; owned; ordinary
+    M2 member: C3 -> G5; writer; source paratext via A1; birth; active; owned; core; since E3
+    M3 member: C3 -> G5; writer; source paratext via A2; birth; active; owned; marginal
+    DN1 denies: C2 -> G1; writer; source text via A3; adopts DN3
+    DN3 denies: C2 -> G1; engine; source paratext via A3
+    RS3 resides: C3 -> P1; engine; source paratext via A3
+    TP3 takes: C2 -> E1; writer; source paratext
+    PO2 parent: C3 -> C2; writer
+    SP2 splinter: G5 -> G3; writer; lists K2,K3
+  world B (the link is present: a completion):
+    question: C2, K3, at E1, audience -
+    answer: value by residence, from G1
+    K1: disagreement (group)
+    K2: expression (member, outward)
+    K3: expression (member, outward); world default S2
+    G1 culture; routes upbringing/place; home P2,P3; declares K2=S1(writer) K3=S2(paratext); entry source paratext; adopted from CD3
+    G3 culture; parent G1; routes upbringing/place; home P1,P2; declares K1=S3(paratext); entry source paratext
+    G4 faction; division; routes birth/place; home P1; declares K2=S3(paratext) K3=S2(paratext); entry source text; adopted from CD1
+    G5 faction; parent G4; unit; affiliated; routes birth/place; home P1; declares K1=S1(paratext) K2=S2(writer) K3=S3(paratext); entry source text; adopted from CD2
+    C2 character; override K2 replace S2
+    C3 character; override K1 replace S3; override K2 replace S2
+    P1 place; site; virtual; home of G3,G4,G5
+    P2 place; room; physical; home of G1,G3
+    T1 timeline
+    T2 timeline
+    T3 timeline
+    E1 on T1; event; chronology 1; parent E3
+    E3 on T1; period; chronology 2
+    A1 signal; usable True; depends on -; run 0 fires of 1 cases
+    A2 signal; usable False; depends on -; no run
+    A3 signal; usable False; depends on A1,A2; no run
+    CL1 claim on G5 K1=S3; paratext via A3
+    CD1 candidate type group; referent 1; text via A2
+    CL2 claim on G5 K3=S2; paratext via A3
+    CD2 candidate type faction; referent 1; text via A3
+    CD3 candidate type culture; referent 1; paratext via A3
+    M1 member: C3 -> G5; writer; source paratext; birth; active; owned; ordinary
+    M2 member: C3 -> G5; writer; source paratext via A1; birth; active; owned; core; since E3
+    M3 member: C3 -> G5; writer; source paratext via A2; birth; active; owned; marginal
+    DN1 denies: C2 -> G1; writer; source text via A3; adopts DN3
+    DN3 denies: C2 -> G1; engine; source paratext via A3
+    RS1 resides: C2 -> P1; writer; source paratext via A1
+    RS3 resides: C3 -> P1; engine; source paratext via A3
+    TP3 takes: C2 -> E1; writer; source paratext
+    PO2 parent: C3 -> C2; writer
+    SP2 splinter: G5 -> G3; writer; lists K2,K3
+[life] P28 steps 3, adopt guard on: W1 a withdrawn finding counts again: unsat (0.01s)
+[life] P28 steps 3, adopt guard on: W2 a finding from a failing analytic counts: unsat (0.00s)
+[life] P28 steps 3, adopt guard on: W3 adopted more than once: unsat (0.01s)
+[life] P28 steps 3, adopt guard on: W4 an adopted finding still counts as the engine's: unsat (0.00s)
+[life] P28 steps 3, adopt guard on: O1 skipped while failing, unrevoked, counts again after the analytic recovers: sat (0.01s) trace [0, 0, 3]
+[life] P28 steps 3, adopt guard on: O2 adopted after it was withdrawn: sat (0.01s) trace [0, 2, 1]
+[life] P28 steps 6, adopt guard on: W1 a withdrawn finding counts again: unsat (0.01s)
+[life] P28 steps 6, adopt guard on: W2 a finding from a failing analytic counts: unsat (0.00s)
+[life] P28 steps 6, adopt guard on: W3 adopted more than once: unsat (0.01s)
+[life] P28 steps 6, adopt guard on: W4 an adopted finding still counts as the engine's: unsat (0.00s)
+[life] P28 steps 6, adopt guard on: O1 skipped while failing, unrevoked, counts again after the analytic recovers: sat (0.01s) trace [3, 4, 0, 3, 0, 0]
+[life] P28 steps 6, adopt guard on: O2 adopted after it was withdrawn: sat (0.01s) trace [0, 0, 0, 2, 1, 0]
+[life] P28 steps 10, adopt guard on: W1 a withdrawn finding counts again: unsat (0.01s)
+[life] P28 steps 10, adopt guard on: W2 a finding from a failing analytic counts: unsat (0.00s)
+[life] P28 steps 10, adopt guard on: W3 adopted more than once: unsat (0.01s)
+[life] P28 steps 10, adopt guard on: W4 an adopted finding still counts as the engine's: unsat (0.00s)
+[life] P28 steps 10, adopt guard on: O1 skipped while failing, unrevoked, counts again after the analytic recovers: sat (0.01s) trace [0, 3, 4, 3, 0, 0, 4, 3, 4, 3]
+[life] P28 steps 10, adopt guard on: O2 adopted after it was withdrawn: sat (0.01s) trace [2, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+[life] P28 steps 3, adopt guard off: W1 a withdrawn finding counts again: unsat (0.01s)
+[life] P28 steps 3, adopt guard off: W2 a finding from a failing analytic counts: unsat (0.00s)
+[life] P28 steps 3, adopt guard off: W3 adopted more than once: sat (0.01s) trace [0, 1, 1]
+[life] P28 steps 3, adopt guard off: W4 an adopted finding still counts as the engine's: unsat (0.00s)
+[life] P28 steps 3, adopt guard off: O1 skipped while failing, unrevoked, counts again after the analytic recovers: sat (0.01s) trace [0, 3, 0]
+[life] P28 steps 3, adopt guard off: O2 adopted after it was withdrawn: sat (0.01s) trace [2, 1, 0]
+[life] P28 steps 6, adopt guard off: W1 a withdrawn finding counts again: unsat (0.01s)
+[life] P28 steps 6, adopt guard off: W2 a finding from a failing analytic counts: unsat (0.00s)
+[life] P28 steps 6, adopt guard off: W3 adopted more than once: sat (0.01s) trace [0, 0, 1, 0, 1, 0]
+[life] P28 steps 6, adopt guard off: W4 an adopted finding still counts as the engine's: unsat (0.00s)
+[life] P28 steps 6, adopt guard off: O1 skipped while failing, unrevoked, counts again after the analytic recovers: sat (0.01s) trace [0, 3, 0, 0, 4, 3]
+[life] P28 steps 6, adopt guard off: O2 adopted after it was withdrawn: sat (0.01s) trace [2, 1, 1, 1, 1, 1]
+[life] P28 steps 10, adopt guard off: W1 a withdrawn finding counts again: unsat (0.01s)
+[life] P28 steps 10, adopt guard off: W2 a finding from a failing analytic counts: unsat (0.00s)
+[life] P28 steps 10, adopt guard off: W3 adopted more than once: sat (0.01s) trace [0, 1, 0, 0, 1, 0, 0, 0, 0, 0]
+[life] P28 steps 10, adopt guard off: W4 an adopted finding still counts as the engine's: unsat (0.00s)
+[life] P28 steps 10, adopt guard off: O1 skipped while failing, unrevoked, counts again after the analytic recovers: sat (0.01s) trace [4, 0, 4, 3, 4, 3, 4, 3, 0, 0]
+[life] P28 steps 10, adopt guard off: O2 adopted after it was withdrawn: sat (0.01s) trace [2, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+[mutant] NoCycles with {'skip': ('P8_*', 'ADDED_walk_terminates')}: scope 3: counterexample found (the check can fail) (1.0s)
+[mutant] AffiliateTakesNothing with {'mut': ('aff_blind',)}: scope 3: counterexample found (the check can fail) (1.0s)
+[mutant] SplinterCarriesOnlyListed with {'mut': ('spl_all',)}: scope 3: counterexample found (the check can fail) (0.9s)
+[mutant] FeignedPassesNoValue with {'mut': ('feigned_passes',)}: scope 3: counterexample found (the check can fail) (1.2s)
+[mutant] ProjectedPassesNothing with {'mut': ('projected_passes',)}: scope 3: counterexample found (the check can fail) (1.1s)
+[mutant] GroupTraitNeverInherited with {'mut': ('group_passes', 'no_group_shortcut')}: scope 3: counterexample found (the check can fail) (1.1s)
+[mutant] NoLowerRungOverHigher with {'mut': ('rung_swap',)}: scope 3: counterexample found (the check can fail) (1.2s)
+[mutant] NothingPreemptedByCoarser (structural hierarchy) with {'mut': ('no_preempt',)}: scope 3: counterexample found (the check can fail) (1.9s)
+[mutant] ConflictOnlyAtEqualRank with {'mut': ('conflict_any',)}: scope 3: counterexample found (the check can fail) (1.3s)
+[mutant] EveryPathAccounted with {'mut': ('drop_pre',)}: scope 3: counterexample found (the check can fail) (0.8s)
+[mutant] EngineNeverWritesWriterEntries (makers) with {'skip': ('P19_entries_by_writer', 'P19_findings_by_engine')}: scope 3: counterexample found (the check can fail) (0.9s)
+[mutant] AdoptedOnce with {'skip': ('P20_claim_adopted_once', 'P20_candidate_adopted_once', 'P20_link_adopted_once')}: scope 3: counterexample found (the check can fail) (2.2s)
+[mutant] FailingFindingNeverCounts with {'mut': ('gate_off',)}: scope 3: counterexample found (the check can fail) (1.0s)
+[mutant] UnknownNeverFilled with {'mut': ('fill',)}: scope 3: counterexample found (the check can fail) (1.1s)
+done
